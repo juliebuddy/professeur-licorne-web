@@ -19,7 +19,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap">
 <style>
-/* Une scène fixe de 640 × 400 (comme l'écran de Buddy), agrandie pour remplir l'écran de l'iPhone ou de l'iPad. */
+/* Une scène de 640 × 400 (comme l'écran de Buddy), agrandie pour remplir l'écran de l'iPhone ou de l'iPad.
+   Le ciel (dégradé, étoiles, fonds des chemins) déborde sur les côtés : pas de bandes vides, quel que soit le format d'écran. */
 :root{
   --nuit:#12275A; --nuit2:#2B3EA8; --bleu:#1922C7; --bleu1:#1F36FE; --bleu2:#1821C4;
   --jaune:#FFCA08; --jaune2:#E0AE00; --blanc:#FFFFFF; --teinte:#F3F4FF;
@@ -32,12 +33,11 @@ html,body{height:100%}
 body{margin:0;background:var(--nuit);color:var(--blanc);font-family:var(--police);overflow:hidden;position:fixed;inset:0;
   padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px));
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-#cadre{position:fixed;inset:0;display:grid;place-items:center;box-sizing:border-box;
-  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:radial-gradient(120% 90% at 70% 0%,#5B3FD0 0%,#3B2A9E 35%,#12275A 100%)}
-#scene{position:relative;width:640px;height:400px;flex:none;transform-origin:center center;overflow:hidden;
-  background:linear-gradient(180deg,#4B3DC8 0%,#6A4FD6 45%,#B87BD8 85%,#D99BD6 100%);border-radius:6px}
-#etoiles{position:absolute;inset:0;pointer-events:none}
-#voile{position:absolute;inset:0;background:linear-gradient(180deg,rgba(166,107,255,.33),rgba(255,95,162,.40));pointer-events:none}
+#cadre{position:fixed;inset:0;display:grid;place-items:center;box-sizing:border-box;overflow:hidden;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  background:linear-gradient(180deg,rgba(166,107,255,.33),rgba(255,95,162,.40)),linear-gradient(180deg,#4B3DC8 0%,#6A4FD6 45%,#B87BD8 85%,#D99BD6 100%)}
+#scene{position:relative;width:640px;height:400px;flex:none;transform-origin:center center;overflow:visible}
+#etoiles{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #ecran{position:absolute;inset:0}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
 button:focus-visible{outline:3px solid var(--blanc);outline-offset:2px}
@@ -72,13 +72,17 @@ button{line-height:1.15}
 .glow{animation:glow 1s ease-in-out infinite}
 @keyframes glow{50%{filter:drop-shadow(0 0 10px #FFC83D)}}
 .etoileVol{position:absolute;pointer-events:none;font-weight:900;transition:transform 1.6s cubic-bezier(.2,.8,.3,1),opacity 1.6s}
-#rotation{position:fixed;inset:0;display:none;background:var(--nuit);color:var(--blanc);font:800 20px var(--police);text-align:center;padding:24px;align-items:center;justify-content:center;z-index:5}
-@media (orientation:portrait) and (max-width:700px){#rotation{display:flex}}
+/* Téléphone ou tablette tenu en hauteur : on demande de le tourner (l'appli est pensée en paysage, comme l'écran de Buddy) */
+#rotation{position:fixed;inset:0;display:none;flex-direction:column;gap:18px;background:linear-gradient(180deg,#4B3DC8,#B87BD8);color:var(--blanc);font:900 24px/1.3 var(--police);text-align:center;padding:24px;align-items:center;justify-content:center;z-index:50;text-shadow:0 2px 4px var(--nuit)}
+#rotation .tel{font-size:72px;animation:tourne 2.2s ease-in-out infinite}
+#rotation .petit{font:800 16px var(--police);opacity:.9}
+@keyframes tourne{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (pointer:coarse),(orientation:portrait) and (max-width:700px){#rotation{display:flex}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
-<div id="cadre"><div id="scene"><canvas id="etoiles" width="640" height="400"></canvas><div id="voile"></div><div id="ecran"></div></div></div>
-<div id="rotation">📱↻<br>Tourne ton téléphone<br>pour jouer avec Professeur Licorne !</div>
+<div id="cadre"><canvas id="etoiles"></canvas><div id="scene"><div id="ecran"></div></div></div>
+<div id="rotation"><div class="tel">📱</div><div>Tourne ta tablette<br>ou ton téléphone !</div><div class="petit">🦄 Mélodie t'attend en mode paysage.</div></div>
 
 <script>
 "use strict";
@@ -93,9 +97,12 @@ function arreter(){jeton++;minuteurs.forEach(clearTimeout);minuteurs.length=0;ta
 function adapter(){const s=document.getElementById("scene"),c=document.getElementById("cadre"),cs=getComputedStyle(c);
   const w=c.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),h=c.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
   const k=Math.min(w/640,h/400);s.style.transform=`scale(${k})`;s.style.margin=`${(400*k-400)/2}px ${(640*k-640)/2}px`}
-addEventListener("resize",adapter);addEventListener("orientationchange",()=>setTimeout(adapter,300));adapter();setTimeout(adapter,500);
-// Le ciel étoilé
-(function(){const c=document.getElementById("etoiles").getContext("2d");for(let i=0;i<70;i++){c.fillStyle=`rgba(255,255,255,${.3+Math.random()*.6})`;c.beginPath();c.arc(Math.random()*640,Math.random()*340,.6+Math.random()*1.4,0,7);c.fill()}})();
+// Le ciel étoilé, sur tout l'écran
+const semis=Array.from({length:160},()=>[Math.random(),Math.random()*.85,.3+Math.random()*.6,.6+Math.random()*1.4]);
+function ciel(){const cv=document.getElementById("etoiles"),r=Math.min(2,devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;cv.width=W*r;cv.height=H*r;const c=cv.getContext("2d");c.scale(r,r);
+  const n=Math.round(Math.min(160,W*H/3600));for(let i=0;i<n;i++){const s=semis[i];c.fillStyle=`rgba(255,255,255,${s[2]})`;c.beginPath();c.arc(s[0]*W,s[1]*H,s[3],0,7);c.fill()}}
+function toutAdapter(){adapter();ciel()}
+addEventListener("resize",toutAdapter);addEventListener("orientationchange",()=>setTimeout(toutAdapter,300));toutAdapter();setTimeout(toutAdapter,500);
 
 // ═════════════════════════ Sons (fabriqués par programme) ═════════════════════════
 let actx=null,muet=false;
@@ -117,41 +124,45 @@ const Son={
   sabot:(()=>{let tour=0;return()=>{const f=tour++%2?880:1250;ton(f,0,.12,"sine",.35);ton(f*2.7,0,.06,"sine",.1)}})()
 };
 
-// ═════════════════════════ Voix : Buddy (français) et la voix anglaise ═════════════════════════
-let voixFr=null,voixEn=null;
+// ═════════════════════════ Voix : Buddy (français) et la voix de la langue apprise ═════════════════════════
+let voixFr=null;const voixL={};
 /** Les voix de femme connues (Apple, Google, Microsoft), de la plus naturelle à la moins naturelle. */
 const FEMMES_FR=["audrey","amélie","amelie","marie","aurélie","aurelie","virginie","julie","denise","eloise","céline","celine","léa","lea","google français"];
+const FEMMES_ES=["mónica","monica","paulina","marisol","lucía","lucia","elvira","helena","laura","sabina","google español"];
+const FEMMES_DE=["anna","petra","helena","katja","marlene","vicki","hedda","google deutsch"];
 const FEMMES_EN=["serena","kate","stephanie","martha","fiona","moira","karen","samantha","ava","allison","susan","zoe","libby","sonia","google uk english female","google us english"];
-const HOMMES=["thomas","daniel","nicolas","jacques","arthur","oliver","alex","fred","aaron","rishi","eddy","reed","rocko","grandpa","google uk english male"];
+const HOMMES=["thomas","daniel","nicolas","jacques","arthur","oliver","alex","fred","aaron","rishi","eddy","reed","rocko","grandpa","google uk english male","jorge","juan","diego","carlos","pablo","markus","yannick","martin","conrad","viktor"];
+const LANGS={fr:{femmes:FEMMES_FR,re:/^fr/i,tag:"fr-FR"},en:{femmes:FEMMES_EN,re:/^en/i,tag:"en-GB"},es:{femmes:FEMMES_ES,re:/^es/i,tag:"es-ES"},de:{femmes:FEMMES_DE,re:/^de/i,tag:"de-DE"}};
 const ROBOTS=["flo","sandy","shelley","grandma"];   // voix « rigolotes » d'Apple, moins naturelles
 function noteVoix(x,femmes){const n=x.name.toLowerCase();let s=0;
   const i=femmes.findIndex(f=>n.includes(f));if(i>=0)s+=100-i*3;
   if(HOMMES.some(h=>n.includes(h)))s-=200;
   if(ROBOTS.some(h=>n.startsWith(h)))s-=50;
-  if(/^(fr[-_]FR|en[-_]GB)/i.test(x.lang))s+=15;   // accent de France / d'Angleterre en priorité
+  if(/^(fr[-_]FR|en[-_]GB|es[-_]ES|de[-_]DE)/i.test(x.lang))s+=15;   // accent de France, d'Angleterre, d'Espagne, d'Allemagne en priorité
   if(/premium|enhanced|améliorée|amelioree|natural|neural|siri/.test(n))s+=60;   // les voix les plus fluides
   if(x.localService===false)s+=10;
   return s}
 function meilleureVoix(v,lang,femmes,regle){const c=v.filter(x=>regle.test(x.lang));if(!c.length)return null;
   if(P.voix&&P.voix[lang]){const ch=c.find(x=>x.name===P.voix[lang]);if(ch)return ch}   // le choix des parents
   return c.slice().sort((a,b)=>noteVoix(b,femmes)-noteVoix(a,femmes))[0]}
-function voixDispo(lang){if(!("speechSynthesis"in window))return[];const r=lang==="fr"?/^fr/i:/^en/i;return speechSynthesis.getVoices().filter(x=>r.test(x.lang)).sort((a,b)=>noteVoix(b,lang==="fr"?FEMMES_FR:FEMMES_EN)-noteVoix(a,lang==="fr"?FEMMES_FR:FEMMES_EN))}
+function voixDispo(lang){if(!("speechSynthesis"in window))return[];const L=LANGS[lang];return speechSynthesis.getVoices().filter(x=>L.re.test(x.lang)).sort((a,b)=>noteVoix(b,L.femmes)-noteVoix(a,L.femmes))}
 function choisirVoix(){if(!("speechSynthesis"in window))return;const v=speechSynthesis.getVoices();
   voixFr=meilleureVoix(v,"fr",FEMMES_FR,/^fr/i);
-  voixEn=meilleureVoix(v,"en",FEMMES_EN,/^en/i)}
+  ["en","es","de"].forEach(k=>voixL[k]=meilleureVoix(v,k,LANGS[k].femmes,LANGS[k].re))}
 if("speechSynthesis"in window){setTimeout(choisirVoix,0);speechSynthesis.onvoiceschanged=choisirVoix}   // (après le chargement de la progression)
-function dire(texte,fin,anglais){
+/** Dit un texte : en français (voix de Buddy), ou dans la langue apprise si « etr » est vrai. */
+function dire(texte,fin,etr){
   if(muet||!("speechSynthesis"in window)){if(fin)plusTard(fin,Math.min(4000,400+texte.length*45));return}
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(texte.replace(/’/g,"'"));
-    u.lang=anglais?"en-GB":"fr-FR";const v=anglais?voixEn:voixFr;if(v)u.voice=v;u.rate=anglais?.85:1;u.pitch=1;
+    const k=etr?LG.code:"fr";u.lang=LANGS[k].tag;const v=etr?voixL[k]:voixFr;if(v)u.voice=v;u.rate=etr?.85:1;u.pitch=1;
     if(fin){const j=jeton;let fait=false;const ok=()=>{if(!fait&&j===jeton){fait=true;fin()}};u.onend=ok;u.onerror=ok;plusTard(ok,800+texte.length*110)}
     speechSynthesis.speak(u)}catch(e){if(fin)plusTard(fin,1500)}}
 function parler(t,fin){dire(t,fin,false)}
-function anglais(t,fin){dire(t,fin,true)}
+function anglais(t,fin){dire(t,fin,true)}   // (le nom est resté : c'est la voix de la langue apprise)
 function taire(){try{if("speechSynthesis"in window)speechSynthesis.cancel()}catch(e){}}
 
 // ═════════════════════════ La progression : sur le compte Claude (iPhone et iPad), sinon sur l'appareil ═════════════════════════
-let P={f:{},cach:[],ouvert:false,passer:false,en:{},enOuvert:false,voix:{}};
+let P={f:{},cach:[],ouvert:false,passer:false,en:{},es:{},de:{},enOuvert:false,voix:{}};
 let docProgression=null,attente=null;
 function chargerLocal(){try{const x=JSON.parse(localStorage.getItem("prof-licorne"));if(x)P=Object.assign(P,x)}catch(e){}}
 function sauver(){try{localStorage.setItem("prof-licorne",JSON.stringify(P))}catch(e){}
@@ -220,7 +231,7 @@ function barre(){
 function dit(t,fin){consigne=t;if(bulle){bulle.textContent=t;apparition(bulle)}parler(t,fin)}
 function avecVignette(acc,clic){vignette.style.display="block";vignette.innerHTML=melodie(acc);vignette.onclick=clic||null}
 function son(){const b=bouton(muet?"🔇":"🔊","",`position:absolute;right:8px;bottom:6px;width:44px;height:44px;border-radius:22px;background:rgba(18,39,90,.25);font-size:20px`,()=>{muet=!muet;if(muet)taire();b.textContent=muet?"🔇":"🔊"});ecran.appendChild(b)}
-function voileFete(){const v=el("div","abs",`inset:0;background:rgba(18,39,90,.88);z-index:20`);ecran.appendChild(v);return v}
+function voileFete(){const v=el("div","abs",`inset:0;background:rgba(18,39,90,.88);box-shadow:0 0 0 3000px rgba(18,39,90,.88);z-index:20`);ecran.appendChild(v);return v}
 
 // ═════════════════════════ Accueil ═════════════════════════
 const BONJOUR="Bonjour ! Je suis Buddy, ton professeur. Avec Mélodie la licorne, on apprend plein de choses ! Qu'est-ce qu'on apprend aujourd'hui ?";
@@ -241,10 +252,10 @@ function verification(ouvrir){const v=voileFete();const x=4+hasard(6),y=4+hasard
   const ch=[juste];while(ch.length<4){const n=juste+hasard(9)-4;if(n>0&&!ch.includes(n))ch.push(n)}ch.sort(()=>Math.random()-.5);
   const r=el("div","",`display:flex;gap:12px`);ch.forEach(n=>{const b=bouton(String(n),"bleu",`width:80px;height:66px;border-radius:24px;font-size:26px`,()=>{v.remove();if(n===juste)ouvrir();else verification(ouvrir)});r.appendChild(b)});c.appendChild(r);
   const an=el("button","f900",`color:var(--bleu);font-size:17px;padding:8px 20px`,"Annuler");an.onclick=()=>v.remove();c.appendChild(an)}
-function choixParents(){const v=voileFete();const c=el("div","carte col apparait",`position:absolute;left:90px;top:100px;width:460px;border-radius:26px;padding:16px 24px 20px;gap:12px`);v.appendChild(c);
-  c.appendChild(el("div","f900",`font-size:24px;color:var(--nuit)`,"Coin des parents"));const r=el("div","",`display:flex;gap:14px`);
-  r.append(bouton("🎵 Musique","bleu",`height:62px;padding:0 20px;border-radius:26px`,()=>{v.remove();changer(()=>{cadreModule();parentsMusique()})}),
-           bouton("🇬🇧 Anglais","bleu",`height:62px;padding:0 20px;border-radius:26px`,()=>{v.remove();changer(()=>{cadreModule();parentsAnglais()})}));
+function choixParents(){const v=voileFete();const c=el("div","carte col apparait",`position:absolute;left:90px;top:70px;width:460px;border-radius:26px;padding:16px 24px 20px;gap:12px`);v.appendChild(c);
+  c.appendChild(el("div","f900",`font-size:24px;color:var(--nuit)`,"Coin des parents"));const r=el("div","",`display:grid;grid-template-columns:190px 190px;gap:12px 14px`);
+  const st=`height:58px;border-radius:26px;font-size:20px`;r.append(bouton("🎵 Musique","bleu",st,()=>{v.remove();changer(()=>{cadreModule();parentsMusique()})}));
+  D.langues.forEach(L=>r.append(bouton(L.drapeau+" "+L.Nom,"bleu",st,()=>{v.remove();LG=L;changer(()=>{cadreModule();parentsAnglais()})})));
   c.appendChild(r);const an=el("button","f900",`color:var(--bleu);font-size:17px;padding:8px 20px`,"Annuler");an.onclick=()=>v.remove();c.appendChild(an)}
 
 // ═════════════════════════ Le cadre d'un module (barre + zone) ═════════════════════════
@@ -289,7 +300,7 @@ function dessinerChemin(pos){const c=el("canvas","abs",`left:0;top:0`);c.width=6
 let uCourant=0;
 function chemin(u){uCourant=u;const X=U()[u],l=X.seances;precedent=programme;nouvelEcran();avecVignette(portes(),()=>garderobe(()=>chemin(u)));const p=premiere(u);
   dit(p===0&&!P.ouvert?"Bienvenue dans "+X.nom+" ! Ici, on apprend : "+X.theme+". Touche l'étape qui brille pour commencer.":p===-1?"Tu as fini "+X.nom+", bravo ! Touche le château.":"On continue dans "+X.nom+" ? Touche l'étape qui brille. Et touche Mélodie pour l'habiller !");
-  if(X.couleur1)zone.appendChild(el("div","abs",`inset:0;background:linear-gradient(180deg,${couleur(X.couleur1)},${couleur(X.couleur2)})`));
+  if(X.couleur1)zone.appendChild(el("div","abs",`left:-1500px;right:-1500px;top:0;bottom:-1500px;background:linear-gradient(180deg,${couleur(X.couleur1)},${couleur(X.couleur2)}) 0 0/100% 296px no-repeat,${couleur(X.couleur2)}`));
   [[.17,.1],[.33,.9],[.47,.12],[.62,.88],[.76,.1],[.03,.4],[.86,.62]].forEach(q=>zone.appendChild(el("div","abs",`left:${q[0]*640}px;top:${q[1]*296-12}px;font-size:18px;opacity:.55`,X.decor)));
   const pos=positions(l.length);zone.appendChild(dessinerChemin(pos));const T=l.length>6?72:80;
   l.forEach((s,i)=>{const fa=finie(u,i),ouv=ouverte(u,i),act=i===p;const b=tuile(fa?"or":act?"rosed":ouv?"carte":"gris",`position:absolute;left:${pos[i][0]*640-T/2}px;top:${pos[i][1]*296-T/2}px;width:${T}px;height:${T}px;border-radius:${T/2}px`);
@@ -426,8 +437,9 @@ function finLecon(){arreter();const u=uCourant,X=U()[u],L=liste[cur];const avant
 const appris=m=>{const x=D.morceaux[m];return x[4]>=0&&pret(x[3])&&(finie(x[3],x[4])||P.ouvert)};
 function morceaux(){precedent=programme;nouvelEcran();avecVignette(portes(),()=>garderobe(morceaux));const aucun=!D.morceaux.some((_,m)=>appris(m));
   dit(aucun?"Ici, tu retrouveras toutes les chansons que tu sais jouer. La première s'apprend dans le Royaume des Étoiles !":"Tes morceaux ! Choisis une chanson pour la rejouer.");
-  const g=el("div","abs",`left:0;top:4px;width:640px;height:242px;overflow-y:auto;display:grid;grid-template-columns:repeat(4,138px);gap:10px 12px;justify-content:center`);zone.appendChild(g);
-  D.morceaux.forEach((x,m)=>{const a=appris(m),t=tuile(a?"rosed":"gris",`height:112px`);t.innerHTML=`<div style="font-size:38px;${a?"":"opacity:.35"}">${x[0]}</div><div class="f900 fit tt" style="font-size:14px;color:${a?"var(--encre)":"#6A6C9A"}">${x[1]}</div>`+(a?"":'<div style="position:absolute;top:2px;right:4px;font-size:16px">🔒</div>');
+  const nc=Math.ceil(D.morceaux.length/2),lc=Math.min(138,Math.floor((616-(nc-1)*8)/nc));   // tout tient sur 2 rangées : pas besoin de faire défiler
+  const g=el("div","abs",`left:0;top:6px;width:640px;height:242px;overflow-y:auto;display:grid;grid-template-columns:repeat(${nc},${lc}px);gap:12px 8px;justify-content:center;align-content:start`);zone.appendChild(g);
+  D.morceaux.forEach((x,m)=>{const a=appris(m),t=tuile(a?"rosed":"gris",`height:112px`);t.innerHTML=`<div style="font-size:36px;${a?"":"opacity:.35"}">${x[0]}</div><div class="f900 fit tt" style="font-size:13px;color:${a?"var(--encre)":"#6A6C9A"}">${x[1]}</div>`+(a?"":'<div style="position:absolute;top:2px;right:4px;font-size:16px">🔒</div>');
     t.onclick=()=>{ac();Son.pop();if(appris(m)){const c=x[2];const tp=(mode,texte)=>({type:"temps",mode,texte,paroles:c.paroles,lignes:c.lignes,tempo:c.tempo,icone:"🎸"});liste=[{icone:x[0],titre:x[1],etapes:[tp("ecoute","Écoute "+x[1]+"."),tp("atoi","À toi ! Touche le bouton sur chaque étoile."),tp("vraie","Avec ta guitare ! C'est toi qui chantes.")]}];enMorceau=true;ouvrirLecon(0)}else{secouer(t);parler(x[1]+" s'apprend dans "+U()[x[3]].nom+" !")}};g.appendChild(t)})}
 function finMorceau(){arreter();parler("Bravo ! Quel joli morceau !");Son.victoire();const v=voileFete();const c=el("div","col",`position:absolute;inset:0;gap:10px`);v.appendChild(c);c.append(el("div","",`font-size:70px`,liste[0].icone+" 🎸"),el("div","f900",`color:var(--jaune);font-size:44px`,"★ Bravo ! ★"),bouton("Mes morceaux","rose",`height:64px;padding:0 26px;border-radius:32px`,()=>{v.remove();morceaux()}));pluieEtoiles(v);precedent=()=>{v.remove();morceaux()}}
 function guitareLibre(){precedent=programme;nouvelEcran();avecVignette(portes());dit("Guitare libre ! Joue comme tu veux : touche les cordes, gratte, invente ta musique !");
@@ -450,37 +462,38 @@ function parentsMusique(){precedent=null;nouvelEcran();consigne="Coin des parent
   const rc=panneau(d,"Les récompenses de Mélodie","Un accessoire par leçon de la Prairie, puis un par univers terminé :");const m=imgMelodie(D.accessoires.map(a=>a[0]),240,228);m.style.margin="0 auto";rc.appendChild(m);
   panneauVoix(d,"fr");
   panneau(d,"Sur iPhone et iPad","• Le micro n'est pas utilisé : quand Buddy écouterait la vraie guitare, l'enfant touche « J'ai joué ! ».\n"+(docProgression?"• La progression est gardée sur votre compte Claude : la même sur l'iPhone et l'iPad.":"• La progression est gardée sur cet appareil (chaque téléphone ou tablette a la sienne).")+"\n• L'accordeur n'existe que sur Buddy.")}
-function parentsAnglais(){precedent=null;nouvelEcran();consigne="Coin des parents";bulle.textContent="Coin des parents · Anglais";const d=el("div","abs",`inset:0;overflow-y:auto;padding:6px 24px 60px`);zone.appendChild(d);
-  let txt="";D.anglais.forEach((x,u)=>txt+=`• Univers ${u+1} (${x.court}) : ${(P.en[u]||[]).length} sur ${x.seances.length}\n`);const p=panneau(d,"Progression",txt);caseACocher(p,"Ouvrir tous les univers",P.enOuvert,v=>{P.enOuvert=v;sauver()});
-  panneauVoix(d,"en");panneauVoix(d,"fr")}
+function parentsAnglais(){precedent=null;nouvelEcran();consigne="Coin des parents";bulle.textContent="Coin des parents · "+LG.Nom;const d=el("div","abs",`inset:0;overflow-y:auto;padding:6px 24px 60px`);zone.appendChild(d);
+  let txt="";EA().forEach((x,u)=>txt+=`• Univers ${u+1} (${x.court}) : ${efaites(u).length} sur ${x.seances.length}${euFini(u)?" ⭐":""}\n`);const p=panneau(d,"Progression",txt);caseACocher(p,"Ouvrir tous les univers",P.enOuvert,v=>{P.enOuvert=v;sauver()});
+  panneauVoix(d,LG.code);panneauVoix(d,"fr")}
 
-/** Choisir la voix (française pour Buddy, anglaise pour les mots), avec un bouton pour l'écouter. */
-function panneauVoix(dans,lang){const fr=lang==="fr";const liste=voixDispo(lang);
-  const p=panneau(dans,fr?"La voix de Buddy (français)":"La voix anglaise",(liste.length?"Choisissez la voix la plus agréable. Les voix « Premium » ou « Améliorée » sont les plus naturelles.":"Aucune voix trouvée.")+
-    "\nPour une voix encore plus naturelle sur iPhone et iPad : Réglages › Accessibilité › Contenu énoncé › Voix › "+(fr?"Français › Audrey (Premium)":"Anglais › Serena ou Kate (Premium)")+", puis rechargez la page.");
+/** Choisir la voix (française pour Buddy, celle de la langue pour les mots), avec un bouton pour l'écouter. */
+function panneauVoix(dans,lang){const fr=lang==="fr";const liste=voixDispo(lang);const Lx=fr?null:D.langues.find(x=>x.code===lang);
+  const p=panneau(dans,fr?"La voix de Buddy (français)":"La voix en "+Lx.nom,(liste.length?"Choisissez la voix la plus agréable. Les voix « Premium » ou « Améliorée » sont les plus naturelles.":"Aucune voix trouvée.")+
+    "\nPour une voix encore plus naturelle sur iPhone et iPad : Réglages › Accessibilité › Contenu énoncé › Voix › "+(fr?"Français › Audrey (Premium)":{en:"Anglais › Serena ou Kate (Premium)",es:"Espagnol › Mónica ou Marisol (Premium)",de:"Allemand › Anna ou Petra (Premium)"}[lang])+", puis rechargez la page.");
   if(!liste.length)return;const s=el("select","f800",`margin-top:10px;font:800 16px var(--police);padding:8px 10px;border-radius:14px;border:2px solid var(--jaune);color:var(--encre);background:#fff;max-width:100%`);s.id="voix-"+lang;
-  const actuelle=fr?voixFr:voixEn;liste.forEach(x=>{const o=el("option","","",x.name+" ("+x.lang+")");o.value=x.name;if(actuelle&&x.name===actuelle.name)o.selected=true;s.appendChild(o)});
+  const actuelle=fr?voixFr:voixL[lang];liste.forEach(x=>{const o=el("option","","",x.name+" ("+x.lang+")");o.value=x.name;if(actuelle&&x.name===actuelle.name)o.selected=true;s.appendChild(o)});
   s.onchange=()=>{P.voix=P.voix||{};P.voix[lang]=s.value;sauver();choisirVoix();essai()};
-  const essai=()=>fr?parler("Bonjour ! Je suis Buddy, ton professeur. On apprend la musique ensemble ?"):anglais("Hello! Welcome to your English lesson. Red, blue, yellow!");
+  const essai=()=>fr?parler("Bonjour ! Je suis Buddy, ton professeur. On apprend la musique ensemble ?"):dire(Lx.essai,null,true);
   const r=el("div","",`display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px`);r.append(s,bouton("🔊 Écouter","rose",`height:46px;padding:0 18px;border-radius:24px;font-size:17px`,essai));p.appendChild(r)}
 
-// ═════════════════════════ LANGUES : l'anglais ═════════════════════════
+// ═════════════════════════ LANGUES : anglais, espagnol, allemand ═════════════════════════
 function langues(){precedent=accueil;arreter();ecran.innerHTML="";const nav=el("div","abs",`left:12px;top:12px;display:flex;gap:8px`);nav.append(bouton("🏠","bleu",`width:60px;height:60px;font-size:26px`,()=>changer(accueil)),bouton("←","carte",`width:60px;height:60px;font-size:30px;color:var(--bleu)`,()=>changer(accueil)));ecran.appendChild(nav);
-  ecran.appendChild(el("div","abs f900 ombre",`left:0;top:22px;width:640px;text-align:center;font-size:34px`,"Quelle langue ?"));consigne="Quelle langue on apprend ? L'anglais, pour commencer !";parler(consigne);
+  ecran.appendChild(el("div","abs f900 ombre",`left:0;top:22px;width:640px;text-align:center;font-size:34px`,"Quelle langue ?"));consigne="Quelle langue on apprend ? L'anglais, l'espagnol ou l'allemand ?";parler(consigne);
   const r=el("div","abs",`left:0;top:150px;width:640px;display:flex;justify-content:center;gap:24px`);ecran.appendChild(r);
-  [["🇬🇧","Anglais",true],["🇪🇸","Espagnol"],["🇩🇪","Allemand"]].forEach(x=>{const t=tuile(x[2]?"rosed":"gris",`width:170px;height:150px`);t.innerHTML=`<div style="font-size:52px;${x[2]?"":"opacity:.45"}">${x[0]}</div><div class="f900 fit tt" style="font-size:24px">${x[1]}</div>`+(x[2]?"":'<div class="f900" style="position:absolute;top:6px;right:2px;background:var(--jaune);color:var(--nuit);border-radius:20px;padding:4px 10px;font-size:14px;transform:rotate(-8deg)">Bientôt !</div>');t.onclick=()=>{ac();Son.pop();if(x[2])changer(()=>{cadreModule();carteAnglais()});else{secouer(t);parler(x[1]+", ce sera bientôt prêt !")}};r.appendChild(t)});son()}
-const EA=()=>D.anglais;const efaites=u=>P.en[u]||(P.en[u]=[]);const efinie=(u,i)=>efaites(u).includes(i);
+  D.langues.forEach(L=>{const t=tuile("rosed",`width:170px;height:150px`);t.innerHTML=`<div style="font-size:52px">${L.drapeau}</div><div class="f900 fit tt" style="font-size:24px">${L.Nom}</div>`;t.onclick=()=>{ac();Son.pop();LG=L;changer(()=>{cadreModule();carteAnglais()})};r.appendChild(t)});son()}
+let LG=null;   // la langue apprise (anglais, espagnol, allemand)
+const EA=()=>LG.univers;const prog=()=>P[LG.code]||(P[LG.code]={});const efaites=u=>prog()[u]||(prog()[u]=[]);const efinie=(u,i)=>efaites(u).includes(i);
 function epremiere(u){const l=EA()[u].seances;for(let i=0;i<l.length;i++)if(!efinie(u,i))return i;return -1}
 const euFini=u=>epremiere(u)===-1,euOuvert=u=>u===0||P.enOuvert||euFini(u-1),eouverte=(u,i)=>{const p=epremiere(u);return P.enOuvert||efinie(u,i)||p===-1||i<=p};
 function carteAnglais(){precedent=langues;nouvelEcran();avecVignette([]);let u0=0;for(let u=0;u<EA().length;u++)if(euOuvert(u)&&!euFini(u)){u0=u;break}
-  dit("Les cours d'anglais ! Chaque univers t'apprend de nouveaux mots. On continue dans "+EA()[u0].nom+" ?");const g=el("div","abs",`left:12px;top:2px;width:616px;display:grid;grid-template-columns:repeat(4,140px);gap:8px 12px;justify-content:center`);zone.appendChild(g);
+  dit("Les cours d'"+LG.nom+" ! Chaque univers t'apprend de nouveaux mots. On continue dans "+EA()[u0].nom+" ?");const g=el("div","abs",`left:12px;top:2px;width:616px;display:grid;grid-template-columns:repeat(4,140px);gap:8px 12px;justify-content:center`);zone.appendChild(g);
   EA().forEach((X,u)=>{const ouv=euOuvert(u),fini=euFini(u),t=tuile(fini?"or":ouv?(u===u0?"rosed":"carte"):"gris",`height:118px;color:var(--encre)`);t.innerHTML=`<div style="font-size:32px;${ouv?"":"opacity:.4"}">${X.icone}</div><div class="f900 fit tt" style="font-size:15px;color:${ouv?"var(--encre)":"#6A6C9A"}">${X.court}</div><div class="f700 fit tt" style="font-size:12px;color:${ouv?"var(--encre2)":"#8A8CB0"}">${X.theme}</div>`+(ouv?"":'<div style="position:absolute;top:2px;right:4px">🔒</div>');if(u===u0)t.classList.add("respire");
     t.onclick=()=>{ac();Son.pop();if(euOuvert(u))cheminAnglais(u);else{secouer(t);parler(X.nom+" s'ouvrira quand tu auras fini "+EA()[u-1].nom+" !")}};g.appendChild(t)})}
 function cheminAnglais(u){uCourant=u;const X=EA()[u],l=X.seances;precedent=carteAnglais;nouvelEcran();avecVignette([]);const p=epremiere(u);dit(p===-1?"Tu as fini "+X.nom+", bravo !":"Bienvenue dans "+X.nom+" ! Touche l'étape qui brille.");
-  zone.appendChild(el("div","abs",`inset:0;background:linear-gradient(180deg,${couleur(X.c1)},${couleur(X.c2)})`));const pos=positions(l.length);zone.appendChild(dessinerChemin(pos));
+  zone.appendChild(el("div","abs",`left:-1500px;right:-1500px;top:0;bottom:-1500px;background:linear-gradient(180deg,${couleur(X.c1)},${couleur(X.c2)}) 0 0/100% 296px no-repeat,${couleur(X.c2)}`));const pos=positions(l.length);zone.appendChild(dessinerChemin(pos));
   l.forEach((s,i)=>{const fa=efinie(u,i),ouv=eouverte(u,i),act=i===p;const b=tuile(fa?"or":act?"rosed":ouv?"carte":"gris",`position:absolute;left:${pos[i][0]*640-40}px;top:${pos[i][1]*296-40}px;width:80px;height:80px;border-radius:40px`);b.innerHTML=`<div style="font-size:34px;${ouv?"":"opacity:.4"}">${fa?"⭐":s.icone}</div><div class="f900 centre" style="position:absolute;right:-4px;top:-4px;width:26px;height:26px;border-radius:13px;background:${fa?"#fff":"var(--encre)"};color:${fa?"var(--encre)":"#fff"};font-size:14px">${i+1}</div>`;if(act)b.classList.add("respire");
     b.onclick=()=>{ac();Son.pop();if(eouverte(u,i))seanceAnglais(u,i);else{secouer(b);parler("Celle-là, on la fera un peu plus tard !")}};zone.appendChild(b)});
-  const ch=el("button","abs",`left:${pos[l.length][0]*640-42}px;top:${pos[l.length][1]*296-42}px;width:84px;height:84px;font-size:54px`,"🏰");ch.onclick=()=>{if(euFini(u)){Son.victoire();parler("Well done ! Tu as fini "+X.nom+" !");carteAnglais()}else{secouer(ch);parler("Au bout du chemin, il y a le château. On y va pas à pas !")}};zone.appendChild(ch)}
+  const ch=el("button","abs",`left:${pos[l.length][0]*640-42}px;top:${pos[l.length][1]*296-42}px;width:84px;height:84px;font-size:54px`,"🏰");ch.onclick=()=>{if(euFini(u)){Son.victoire();parler(LG.bravo+" Tu as fini "+X.nom+" !");carteAnglais()}else{secouer(ch);parler("Au bout du chemin, il y a le château. On y va pas à pas !")}};zone.appendChild(ch)}
 let eListe=null,eCur=0,eEtape=0;
 function seanceAnglais(u,i){uCourant=u;eListe=EA()[u].seances;eCur=i;eEtape=0;precedent=()=>cheminAnglais(u);nouvelEcran();
   grandeM=imgMelodie([],172,164);grandeM.className="abs";grandeM.style.cssText+="left:6px;top:16px";grandeM.onclick=sauter;zone.appendChild(grandeM);
@@ -490,19 +503,19 @@ function seanceAnglais(u,i){uCourant=u;eListe=EA()[u].seances;eCur=i;eEtape=0;pr
 function imageMot(m,t){if(m.image==null)return el("div","",`width:${t}px;height:${t}px;border-radius:${t/2}px;background:${couleur(m.couleur)};border:3px solid #D9D4EA;box-sizing:border-box`);const ch=/^\d+$/.test(m.image);return el("div","f900 centre",`width:${t}px;height:${t}px;font-size:${t*(ch?.55:.62)}px;color:${ch?"var(--rose)":"var(--encre)"}`,m.image)}
 function etapeAnglais(){arreter();verrou=false;const S=eListe[eCur];if(eEtape>=S.etapes.length){finAnglais();return}const s=S.etapes[eEtape];points.innerHTML="";const n=S.etapes.length,w=Math.min(21,170/n);
   S.etapes.forEach((_,i)=>{const z=el("button","centre",`width:${w}px;height:44px`);const t=n>8?(i===eEtape?16:10):(i===eEtape?18:13);z.appendChild(el("div","",`width:${t}px;height:${t}px;border-radius:9px;background:${i<eEtape?"var(--rose)":i===eEtape?"var(--or)":"rgba(255,255,255,.55)"}`));if(i<=eEtape)z.onclick=()=>{eEtape=i;etapeAnglais()};points.appendChild(z)});
-  scene.innerHTML="";pied.innerHTML="";const suite=()=>{eEtape++;etapeAnglais()};const ok=()=>{if(verrou)return;verrou=true;bulle.textContent=["Well done!","Great!","Super!","Fantastic!","Yes!"][hasard(5)];Son.bravo();pluieEtoiles(scene);sauter();plusTard(suite,2000)};
+  scene.innerHTML="";pied.innerHTML="";const suite=()=>{eEtape++;etapeAnglais()};const ok=()=>{if(verrou)return;verrou=true;bulle.textContent=LG.bravos[hasard(LG.bravos.length)];Son.bravo();pluieEtoiles(scene);sauter();plusTard(suite,2000)};
   const fil=(fr,en,fin)=>{consigne=fr;bulle.textContent=fr;apparition(bulle);parler(fr,()=>plusTard(()=>anglais(en,fin),250))};
   if(s.type==="dit"){dit(s.texte);dansScene(el("div","",`font-size:100px`,S.icone));pied.appendChild(bouton("Continuer","rose",`height:52px;padding:0 30px;border-radius:28px;font-size:22px`,()=>{if(!verrou){verrou=true;suite()}}))}
   else if(s.type==="decouvre"){const c=el("div","col",`gap:4px;cursor:pointer`);c.append(imageMot(s.mot,110),el("div","f900",`font-size:34px;color:var(--rose2)`,s.mot.en),el("div","f800",`font-size:16px;color:var(--encre2)`,"("+s.mot.fr+")"));c.onclick=()=>anglais(s.mot.en);dansScene(c);
-    fil("En anglais, "+s.mot.fr+" se dit…",s.mot.en,()=>plusTard(()=>anglais(s.mot.en),600));pied.append(bouton("🔊 Encore","jaune",`height:50px;padding:0 22px;border-radius:26px;font-size:19px`,()=>anglais(s.mot.en)),bouton("Continuer","rose",`height:50px;padding:0 22px;border-radius:26px;font-size:19px`,()=>{if(!verrou){verrou=true;suite()}}))}
+    fil("En "+LG.nom+", "+s.mot.fr+" se dit…",s.mot.en,()=>plusTard(()=>anglais(s.mot.en),600));pied.append(bouton("🔊 Encore","jaune",`height:50px;padding:0 22px;border-radius:26px;font-size:19px`,()=>anglais(s.mot.en)),bouton("Continuer","rose",`height:50px;padding:0 22px;border-radius:26px;font-size:19px`,()=>{if(!verrou){verrou=true;suite()}}))}
   else if(s.type==="trouve"){const ch=s.choix.slice();if(!ch.some(m=>m.en===s.mot.en))ch[0]=s.mot;ch.sort(()=>Math.random()-.5);const r=el("div","",`display:flex;gap:16px`);
-    ch.forEach(m=>{const c=el("button","lav appui centre",`width:124px;height:130px;border-radius:28px`);c.appendChild(imageMot(m,84));c.onclick=()=>{ac();if(verrou)return;if(m.en===s.mot.en){c.className="or appui centre";anglais(s.mot.en);ok()}else{secouer(c);parler("Ça, c'est "+m.fr+", en anglais "+m.en+". Écoute encore…",()=>anglais(s.mot.en))}};r.appendChild(c)});dansScene(r);
+    ch.forEach(m=>{const c=el("button","lav appui centre",`width:124px;height:130px;border-radius:28px`);c.appendChild(imageMot(m,84));c.onclick=()=>{ac();if(verrou)return;if(m.en===s.mot.en){c.className="or appui centre";anglais(s.mot.en);ok()}else{secouer(c);parler("Ça, c'est "+m.fr+", en "+LG.nom+" "+m.en+". Écoute encore…",()=>anglais(s.mot.en))}};r.appendChild(c)});dansScene(r);
     pied.appendChild(bouton("🔊 Écouter","jaune",`height:52px;padding:0 26px;border-radius:28px`,()=>anglais(s.mot.en)));fil(s.texte,s.mot.en)}
   else if(s.type==="repete"){const c=el("div","col",`gap:6px`);c.append(imageMot(s.mot,84),el("div","f900",`font-size:30px;color:var(--rose2)`,s.mot.en));dansScene(c);fil(s.texte,s.mot.en,()=>{const b=bouton("Je l'ai dit !","jaune",`height:52px;padding:0 30px;border-radius:28px;font-size:22px`,ok);pied.appendChild(b);apparition(b)})}
   else if(s.type==="chanson"){const c=el("div","col",`gap:8px;padding:0 16px;text-align:center`),en=el("div","f900",`font-size:24px;color:var(--rose2)`,"🎵"),fr=el("div","f800",`font-size:15px;color:var(--encre2)`,"");c.append(en,fr);dansScene(c);let k=0;
-    const ligne=()=>{if(k>=s.lignes.length){en.textContent="🎵 The end! 🎵";fr.textContent="";pied.appendChild(bouton("Continuer","rose",`height:52px;padding:0 30px;border-radius:28px;font-size:22px`,()=>{if(!verrou){verrou=true;suite()}}));return}en.textContent=s.lignes[k];fr.textContent=s.sens[k];const x=k++;anglais(s.lignes[x],()=>plusTard(ligne,2600))};dit(s.texte,()=>plusTard(ligne,300))}}
+    const ligne=()=>{if(k>=s.lignes.length){en.textContent="🎵 "+LG.bravo+" 🎵";fr.textContent="";pied.appendChild(bouton("Continuer","rose",`height:52px;padding:0 30px;border-radius:28px;font-size:22px`,()=>{if(!verrou){verrou=true;suite()}}));return}en.textContent=s.lignes[k];fr.textContent=s.sens[k];const x=k++;anglais(s.lignes[x],()=>plusTard(ligne,2600))};dit(s.texte,()=>plusTard(ligne,300))}}
 function finAnglais(){arreter();const u=uCourant;if(!efinie(u,eCur))efaites(u).push(eCur);sauver();const suiv=eCur+1<eListe.length&&eouverte(u,eCur+1)?eCur+1:-1;const msg="Séance réussie ! Une étoile de plus."+(euFini(u)?" Tu as fini "+EA()[u].nom+" !":"");
-  parler("Well done ! "+msg);Son.victoire();const v=voileFete();const c=el("div","col",`position:absolute;inset:0;gap:6px`);v.appendChild(c);c.append(imgMelodie([],170,150),el("div","f900",`color:var(--jaune);font-size:44px`,"★ Well done! ★"),el("div","f800",`font-size:18px;margin-bottom:10px`,msg));
+  parler(LG.bravo+" "+msg);Son.victoire();const v=voileFete();const c=el("div","col",`position:absolute;inset:0;gap:6px`);v.appendChild(c);c.append(imgMelodie([],170,150),el("div","f900",`color:var(--jaune);font-size:44px`,"★ "+LG.bravo+" ★"),el("div","f800",`font-size:18px;margin-bottom:10px`,msg));
   const r=el("div","",`display:flex;gap:16px`);if(suiv>=0)r.appendChild(bouton("Séance suivante","rose",`height:64px;padding:0 26px;border-radius:32px`,()=>{v.remove();seanceAnglais(u,suiv)}));r.appendChild(bouton("Retour au chemin","carte",`height:64px;padding:0 26px;border-radius:32px;color:var(--bleu)`,()=>{v.remove();cheminAnglais(u)}));c.appendChild(r);pluieEtoiles(v);precedent=()=>{v.remove();cheminAnglais(u)}}
 
 // ═════════════════════════ Démarrage ═════════════════════════
