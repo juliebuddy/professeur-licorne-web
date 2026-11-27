@@ -1,0 +1,10 @@
+{
+  "name": "Professeur Licorne",
+  "short_name": "Licorne",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#12275A",
+  "theme_color": "#12275A",
+  "icons": [{"src": "icone.png", "sizes": "192x192", "type": "image/png"}]
+}

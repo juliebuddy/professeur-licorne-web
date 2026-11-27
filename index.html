@@ -1,4 +1,18 @@
+<!doctype html>
+<html lang="fr">
+<head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Licorne">
+<meta name="theme-color" content="#12275A">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
+</head>
+<body>
 <title>Professeur Licorne</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,11 +29,12 @@
   color-scheme:dark;
 }
 html,body{height:100%}
-body{margin:0;background:var(--nuit);color:var(--blanc);font-family:var(--police);overflow:hidden;
+body{margin:0;background:var(--nuit);color:var(--blanc);font-family:var(--police);overflow:hidden;position:fixed;inset:0;
   padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px));
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-#cadre{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(120% 90% at 70% 0%,#5B3FD0 0%,#3B2A9E 35%,#12275A 100%)}
-#scene{position:relative;width:640px;height:400px;transform-origin:center center;overflow:hidden;
+#cadre{position:fixed;inset:0;display:grid;place-items:center;box-sizing:border-box;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:radial-gradient(120% 90% at 70% 0%,#5B3FD0 0%,#3B2A9E 35%,#12275A 100%)}
+#scene{position:relative;width:640px;height:400px;flex:none;transform-origin:center center;overflow:hidden;
   background:linear-gradient(180deg,#4B3DC8 0%,#6A4FD6 45%,#B87BD8 85%,#D99BD6 100%);border-radius:6px}
 #etoiles{position:absolute;inset:0;pointer-events:none}
 #voile{position:absolute;inset:0;background:linear-gradient(180deg,rgba(166,107,255,.33),rgba(255,95,162,.40));pointer-events:none}
@@ -75,8 +90,10 @@ const hasard=n=>Math.floor(Math.random()*n);
 let jeton=0;const minuteurs=[];
 function plusTard(f,ms){const j=jeton;const id=setTimeout(()=>{if(j===jeton)f()},ms);minuteurs.push(id);return id}
 function arreter(){jeton++;minuteurs.forEach(clearTimeout);minuteurs.length=0;taire()}
-function adapter(){const s=document.getElementById("scene");const k=Math.min(innerWidth/640,innerHeight/400);s.style.transform=`scale(${k})`}
-addEventListener("resize",adapter);adapter();
+function adapter(){const s=document.getElementById("scene"),c=document.getElementById("cadre"),cs=getComputedStyle(c);
+  const w=c.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),h=c.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const k=Math.min(w/640,h/400);s.style.transform=`scale(${k})`;s.style.margin=`${(400*k-400)/2}px ${(640*k-640)/2}px`}
+addEventListener("resize",adapter);addEventListener("orientationchange",()=>setTimeout(adapter,300));adapter();setTimeout(adapter,500);
 // Le ciel étoilé
 (function(){const c=document.getElementById("etoiles").getContext("2d");for(let i=0;i<70;i++){c.fillStyle=`rgba(255,255,255,${.3+Math.random()*.6})`;c.beginPath();c.arc(Math.random()*640,Math.random()*340,.6+Math.random()*1.4,0,7);c.fill()}})();
 
@@ -495,3 +512,6 @@ function ecranDepart(){ecran.innerHTML="";const c=el("div","col",`position:absol
 chargerLocal();ecranDepart();
 fetch("donnees.json").then(r=>r.json()).then(d=>{D=d;brancherCompte()}).catch(()=>{ecran.innerHTML='<div class="col f900" style="position:absolute;inset:0;font-size:20px;padding:30px;text-align:center">Les leçons n\'ont pas pu se charger. Vérifie la connexion internet, puis recharge la page.</div>'});
 </script>
+
+</body>
+</html>
