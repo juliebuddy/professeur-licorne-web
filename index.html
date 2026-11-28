@@ -162,7 +162,7 @@ function anglais(t,fin){dire(t,fin,true)}   // (le nom est resté : c'est la voi
 function taire(){try{if("speechSynthesis"in window)speechSynthesis.cancel()}catch(e){}}
 
 // ═════════════════════════ La progression : sur le compte Claude (iPhone et iPad), sinon sur l'appareil ═════════════════════════
-let P={f:{},cach:[],ouvert:false,passer:false,en:{},es:{},de:{},enOuvert:false,voix:{}};
+let P={f:{},cach:[],ouvert:false,passer:false,en:{},es:{},de:{},enOuvert:false,ins:{},insOuvert:false,voix:{}};
 let docProgression=null,attente=null;
 function chargerLocal(){try{const x=JSON.parse(localStorage.getItem("prof-licorne"));if(x)P=Object.assign(P,x)}catch(e){}}
 function sauver(){try{localStorage.setItem("prof-licorne",JSON.stringify(P))}catch(e){}
@@ -252,9 +252,10 @@ function verification(ouvrir){const v=voileFete();const x=4+hasard(6),y=4+hasard
   const ch=[juste];while(ch.length<4){const n=juste+hasard(9)-4;if(n>0&&!ch.includes(n))ch.push(n)}ch.sort(()=>Math.random()-.5);
   const r=el("div","",`display:flex;gap:12px`);ch.forEach(n=>{const b=bouton(String(n),"bleu",`width:80px;height:66px;border-radius:24px;font-size:26px`,()=>{v.remove();if(n===juste)ouvrir();else verification(ouvrir)});r.appendChild(b)});c.appendChild(r);
   const an=el("button","f900",`color:var(--bleu);font-size:17px;padding:8px 20px`,"Annuler");an.onclick=()=>v.remove();c.appendChild(an)}
-function choixParents(){const v=voileFete();const c=el("div","carte col apparait",`position:absolute;left:90px;top:70px;width:460px;border-radius:26px;padding:16px 24px 20px;gap:12px`);v.appendChild(c);
+function choixParents(){const v=voileFete();const c=el("div","carte col apparait",`position:absolute;left:90px;top:36px;width:460px;border-radius:26px;padding:16px 24px 20px;gap:12px`);v.appendChild(c);
   c.appendChild(el("div","f900",`font-size:24px;color:var(--nuit)`,"Coin des parents"));const r=el("div","",`display:grid;grid-template-columns:190px 190px;gap:12px 14px`);
-  const st=`height:58px;border-radius:26px;font-size:20px`;r.append(bouton("🎵 Musique","bleu",st,()=>{v.remove();changer(()=>{cadreModule();parentsMusique()})}));
+  const st=`height:58px;border-radius:26px;font-size:20px`;r.append(bouton("🎸 Guitare","bleu",st,()=>{v.remove();changer(()=>{cadreModule();parentsMusique()})}));
+  D.instruments.forEach((x,i)=>r.append(bouton((i?"🎶 Flûte":"🎹 Piano"),"bleu",st,()=>{v.remove();IN=x;changer(()=>{cadreModule();parentsInstr()})})));
   D.langues.forEach(L=>r.append(bouton(L.drapeau+" "+L.Nom,"bleu",st,()=>{v.remove();LG=L;changer(()=>{cadreModule();parentsAnglais()})})));
   c.appendChild(r);const an=el("button","f900",`color:var(--bleu);font-size:17px;padding:8px 20px`,"Annuler");an.onclick=()=>v.remove();c.appendChild(an)}
 
@@ -279,9 +280,9 @@ const nomAcc=k=>(D.accessoires.find(a=>a[0]===k)||[k,"",k])[2];
 
 function instruments(){cadreModule();precedent=accueil;nouvelEcran();avecVignette(portes());dit("On va apprendre la musique, avec Mélodie la licorne ! Avec quel instrument on joue aujourd'hui ?");
   const r=el("div","abs",`left:0;top:14px;width:640px;display:flex;justify-content:center;gap:20px`);zone.appendChild(r);
-  [["🎸","Guitare",null],["🎹","Piano","Le piano arrive bientôt ! En attendant, on joue de la guitare ?"],["🪈","Flûte à bec","La flûte à bec arrive bientôt ! En attendant, on joue de la guitare ?"]].forEach(x=>{
-    const t=tuile(x[2]?"gris":"rosed",`width:168px;height:210px`);t.innerHTML=`<div style="font-size:78px;${x[2]?"opacity:.45":""}">${x[0]==="🪈"?"🎶":x[0]}</div><div class="f900 fit tt" style="font-size:24px;margin-top:8px">${x[1]}</div>`+(x[2]?'<div class="f900" style="position:absolute;top:8px;right:4px;background:var(--jaune);color:var(--nuit);border-radius:20px;padding:4px 12px;font-size:15px;transform:rotate(-8deg)">Bientôt !</div>':"");
-    t.onclick=()=>{ac();Son.pop();if(!x[2])programme();else{secouer(t);parler(x[2])}};r.appendChild(t)})}
+  [["🎸","Guitare",null],["🎹","Piano",0],["🎶","Flûte à bec",1]].forEach(x=>{
+    const t=tuile("rosed",`width:168px;height:210px`);t.innerHTML=`<div style="font-size:78px">${x[0]}</div><div class="f900 fit tt" style="font-size:24px;margin-top:8px">${x[1]}</div>`;
+    t.onclick=()=>{ac();Son.pop();if(x[2]==null)programme();else{IN=D.instruments[x[2]];carteInstr()}};r.appendChild(t)})}
 
 function programme(){precedent=instruments;nouvelEcran();avecVignette(portes(),()=>garderobe(programme));const u0=uEnCours();
   dit("Voici ton programme de guitare ! Chaque univers t'apprend quelque chose de nouveau. On continue dans "+U()[u0].nom+" ?");
@@ -517,6 +518,100 @@ function etapeAnglais(){arreter();verrou=false;const S=eListe[eCur];if(eEtape>=S
 function finAnglais(){arreter();const u=uCourant;if(!efinie(u,eCur))efaites(u).push(eCur);sauver();const suiv=eCur+1<eListe.length&&eouverte(u,eCur+1)?eCur+1:-1;const msg="Séance réussie ! Une étoile de plus."+(euFini(u)?" Tu as fini "+EA()[u].nom+" !":"");
   parler(LG.bravo+" "+msg);Son.victoire();const v=voileFete();const c=el("div","col",`position:absolute;inset:0;gap:6px`);v.appendChild(c);c.append(imgMelodie([],170,150),el("div","f900",`color:var(--jaune);font-size:44px`,"★ "+LG.bravo+" ★"),el("div","f800",`font-size:18px;margin-bottom:10px`,msg));
   const r=el("div","",`display:flex;gap:16px`);if(suiv>=0)r.appendChild(bouton("Séance suivante","rose",`height:64px;padding:0 26px;border-radius:32px`,()=>{v.remove();seanceAnglais(u,suiv)}));r.appendChild(bouton("Retour au chemin","carte",`height:64px;padding:0 26px;border-radius:32px;color:var(--bleu)`,()=>{v.remove();cheminAnglais(u)}));c.appendChild(r);pluieEtoiles(v);precedent=()=>{v.remove();cheminAnglais(u)}}
+
+// ═════════════════════════ PIANO et FLÛTE À BEC ═════════════════════════
+// Mêmes leçons que sur Buddy (données exportées). Piano : clavier à l'écran. Flûte : doigtés à l'écran,
+// l'enfant joue sur sa vraie flûte puis touche « J'ai joué ! » (pas de micro sur le web).
+let IN=null,iListe=null,iCur=0,iEtape=0;
+const iProg=()=>{P.ins=P.ins||{};return P.ins[IN.code]||(P.ins[IN.code]={})};
+const ifaites=u=>iProg()[u]||(iProg()[u]=[]);const ifinie=(u,i)=>ifaites(u).includes(i);
+function ipremiere(u){const l=IN.univers[u].seances;for(let i=0;i<l.length;i++)if(!ifinie(u,i))return i;return -1}
+const iuFini=u=>ipremiere(u)===-1,iuOuvert=u=>u===0||P.insOuvert||iuFini(u-1),iouverte=(u,i)=>{const p=ipremiere(u);return P.insOuvert||ifinie(u,i)||p===-1||i<=p};
+const dureeDit=t=>600+t.length*62;
+function noteInstr(n){if(muet)return;const c=ac();if(!c)return;const f=IN.notes[n].freq,t=c.currentTime+.01;
+  if(!IN.flute){[1,.55,.3,.18,.1].forEach((a,h)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f*(h+1);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16*a,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+1.5/(1+h*.7));o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+1.6)})}
+  else{const g=c.createGain(),o=c.createOscillator(),o2=c.createOscillator(),g2=c.createGain(),v=c.createOscillator(),vg=c.createGain();o.frequency.value=f;o2.frequency.value=2*f;g2.gain.value=.18;v.frequency.value=5;vg.gain.value=f*.004;
+    v.connect(vg);vg.connect(o.frequency);o2.connect(g2);g2.connect(g);o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.06);g.gain.setValueAtTime(.2,t+.68);g.gain.exponentialRampToValueAtTime(.0001,t+.85);[o,o2,v].forEach(x=>{x.start(t);x.stop(t+.9)})}}
+const nomCourt=n=>n.replace(" aigu","").replace(" grave","");
+/** Le clavier : 8 touches blanches de couleur (do → do) et les touches noires pour le décor. */
+function clavier(quand){const k=el("div","abs",`left:13px;bottom:12px;width:420px;height:150px`);const touches=[];let noms=true,brille=-1;
+  for(let i=0;i<8;i++){const x=IN.notes[i];const b=el("button","",`position:absolute;left:${i*52.5+2}px;top:0;width:48.5px;height:146px;border-radius:10px;background:#fff;border:2px solid #D9D4EA;box-shadow:0 4px 0 #C9CBEA;touch-action:none`);
+    const p=el("div","",`position:absolute;left:50%;bottom:30px;width:26px;height:26px;margin-left:-13px;border-radius:13px;background:${couleur(x.couleur)}`);const t=el("div","f900",`position:absolute;left:0;right:0;bottom:6px;font-size:13px;color:var(--encre);text-align:center`,i===7?"do":x.nom);
+    b.append(p,t);b.addEventListener("pointerdown",e=>{e.preventDefault();ac();b.style.transform="translateY(3px)";b.style.boxShadow="0 1px 0 #C9CBEA";quand&&quand(i)});
+    const fin=()=>{b.style.transform="";b.style.boxShadow="0 4px 0 #C9CBEA"};b.addEventListener("pointerup",fin);b.addEventListener("pointerleave",fin);k.appendChild(b);touches.push({b,p,t})}
+  [0,1,3,4,5].forEach(i=>k.appendChild(el("div","",`position:absolute;left:${(i+1)*52.5-15.75}px;top:0;width:31.5px;height:70px;border-radius:0 0 6px 6px;background:#2E2346;pointer-events:none`)));
+  const maj=()=>touches.forEach((o,i)=>{const on=i===brille,c=couleur(IN.notes[i].couleur);o.b.style.background=on?c:"#fff";o.b.style.borderColor=on?"#fff":"#D9D4EA";o.p.style.background=on?"#fff":c;o.t.style.color=on?"#fff":"var(--encre)";o.t.style.visibility=noms?"visible":"hidden"});
+  return{el:k,briller(n){brille=n;maj()},noms(v){noms=v;maj()}}}
+/** Le doigté de la flûte (vue de face) : trous bouchés en couleur, le pouce (derrière) dessiné à gauche. */
+function doigte(trous,c,w,h){const ys=[46,66,86,118,138,158,174],trou=(x,y,r,b)=>`<circle cx="${x}" cy="${y}" r="${r+1.5}" fill="#fff"/><circle cx="${x}" cy="${y}" r="${r}" fill="${b?couleur(c):"#fff"}" stroke="#3B1F5E" stroke-width="1.8"/>`;
+  const d=el("div","",`width:${w}px;height:${h}px`);d.innerHTML=`<svg viewBox="0 0 70 200" width="${w}" height="${h}"><rect x="26" y="2" width="24" height="28" rx="8" fill="#FFC6DE"/><rect x="33" y="12" width="10" height="6" rx="2" fill="#3B1F5E"/><rect x="28" y="28" width="20" height="158" rx="8" fill="#F4A9C8"/><rect x="24" y="180" width="28" height="18" rx="8" fill="#FFC6DE"/>`+
+    trou(10,46,7.5,trous[0])+`<text x="10" y="64" font-size="9" font-weight="900" text-anchor="middle" fill="#3B1F5E" opacity=".8" font-family="Nunito,sans-serif">pouce</text>`+ys.map((y,i)=>trou(38,y,i===6?5.5:7.5,trous[i+1])).join("")+`</svg>`;return d}
+function pastilleN(n,t,nom){const x=IN.notes[n];return el("div","centre f900",`width:${t}px;height:${t}px;border-radius:${t/2}px;background:${couleur(x.couleur)};color:#fff;font-size:${Math.round(t*.3)}px;text-shadow:0 1px 2px rgba(0,0,0,.4);flex:none`,nom?nomCourt(x.nom):"")}
+
+function carteInstr(){precedent=instruments;nouvelEcran();avecVignette([]);let u0=0;for(let u=0;u<IN.univers.length;u++)if(iuOuvert(u)&&!iuFini(u)){u0=u;break}
+  dit("Ton programme de "+IN.nom+" ! Chaque univers t'apprend de nouvelles notes. On continue dans "+IN.univers[u0].nom+" ?");
+  const g=el("div","abs",`left:0;top:28px;width:640px;display:flex;justify-content:center;gap:12px`);zone.appendChild(g);
+  IN.univers.forEach((X,u)=>{const ouv=iuOuvert(u),fini=iuFini(u),t=tuile(fini?"or":ouv?(u===u0?"rosed":"carte"):"gris",`width:140px;height:170px;color:var(--encre)`);
+    t.innerHTML=`<div class="f900 centre" style="position:absolute;left:6px;top:6px;width:24px;height:24px;border-radius:12px;background:${fini?"var(--or2)":ouv?"var(--encre)":"var(--gris3)"};color:#fff;font-size:13px">${fini?"⭐":u+1}</div><div style="font-size:40px;margin-top:6px;${ouv?"":"opacity:.4"}">${X.icone}</div><div class="f900 fit tt" style="font-size:18px;margin-top:6px;color:${ouv?"var(--encre)":"#6A6C9A"}">${X.court}</div><div class="f700 fit tt" style="font-size:14px;color:${ouv?"var(--encre2)":"#8A8CB0"}">${X.theme}</div>`+(ouv?"":'<div style="position:absolute;top:4px;right:6px">🔒</div>');
+    if(u===u0)t.classList.add("respire");t.onclick=()=>{ac();Son.pop();if(iuOuvert(u))cheminInstr(u);else{secouer(t);parler(X.nom+" s'ouvrira quand tu auras fini "+IN.univers[u-1].nom+" !")}};g.appendChild(t)})}
+function cheminInstr(u){uCourant=u;const X=IN.univers[u],l=X.seances;precedent=carteInstr;nouvelEcran();avecVignette([]);const p=ipremiere(u);dit(p===-1?"Tu as fini "+X.nom+", bravo ! Touche le château.":"Bienvenue dans "+X.nom+" ! Touche l'étape qui brille.");
+  zone.appendChild(el("div","abs",`left:-1500px;right:-1500px;top:0;bottom:-1500px;background:linear-gradient(180deg,${couleur(X.c1)},${couleur(X.c2)}) 0 0/100% 296px no-repeat,${couleur(X.c2)}`));
+  [[.17,.1],[.33,.9],[.47,.12],[.62,.88],[.76,.1],[.03,.4],[.86,.62]].forEach(s=>zone.appendChild(el("div","abs",`left:${s[0]*640}px;top:${s[1]*296-12}px;font-size:18px;opacity:.5`,X.decor)));
+  const pos=positions(l.length);zone.appendChild(dessinerChemin(pos));
+  l.forEach((s,i)=>{const fa=ifinie(u,i),ouv=iouverte(u,i),act=i===p;const b=tuile(fa?"or":act?"rosed":ouv?"carte":"gris",`position:absolute;left:${pos[i][0]*640-40}px;top:${pos[i][1]*296-40}px;width:80px;height:80px;border-radius:40px`);b.innerHTML=`<div style="font-size:34px;${ouv?"":"opacity:.4"}">${fa?"⭐":s.icone}</div><div class="f900 centre" style="position:absolute;right:-4px;top:-4px;width:26px;height:26px;border-radius:13px;background:${fa?"#fff":"var(--encre)"};color:${fa?"var(--encre)":"#fff"};font-size:14px">${i+1}</div>`;if(act)b.classList.add("respire");
+    b.onclick=()=>{ac();Son.pop();if(iouverte(u,i))seanceInstr(u,i);else{secouer(b);parler("Celle-là, on la fera un peu plus tard !")}};zone.appendChild(b)});
+  const fin=iuFini(u),ch=el("button","abs",`left:${pos[l.length][0]*640-42}px;top:${pos[l.length][1]*296-42}px;width:84px;height:84px;font-size:54px;${fin?"":"opacity:.75"}`,"🏰");if(fin)ch.classList.add("respire");
+  ch.onclick=()=>{if(iuFini(u)){Son.victoire();parler("Bravo ! Tu as fini "+X.nom+" !");carteInstr()}else{secouer(ch);parler("Au bout du chemin, il y a le château. On y va pas à pas !")}};zone.appendChild(ch)}
+function seanceInstr(u,i){uCourant=u;iListe=IN.univers[u].seances;iCur=i;iEtape=0;precedent=()=>cheminInstr(u);nouvelEcran();
+  grandeM=imgMelodie([],172,164);grandeM.className="abs";grandeM.style.cssText+="left:6px;top:16px;cursor:pointer";grandeM.onclick=sauter;zone.appendChild(grandeM);
+  points=el("div","abs",`left:6px;top:186px;width:172px;height:44px;display:flex;justify-content:center;align-items:center`);zone.appendChild(points);
+  zone.appendChild(el("div","abs f900 ombre fit",`left:6px;top:226px;width:172px;max-height:40px;text-align:center;font-size:15px;line-height:1.15`,(i+1)+". "+iListe[i].titre));
+  scene=el("div","carte abs",`left:184px;top:2px;width:446px;height:228px;border-radius:30px;overflow:hidden`);zone.appendChild(scene);
+  pied=el("div","abs",`left:184px;top:232px;width:354px;height:56px;display:flex;justify-content:center;align-items:center;gap:12px`);zone.appendChild(pied);etapeInstr()}
+function iSuite(){iEtape++;etapeInstr()}
+function iReussite(){if(verrou)return;verrou=true;const p=["Bravo !","Super !","Magnifique !","Génial !","Oui !","Quelle musicienne !"][hasard(6)];bulle.textContent=p;Son.bravo();pluieEtoiles(scene);sauter();plusTard(iSuite,2000)}
+function iBouton(t,cls,f){return bouton(t,cls,`height:52px;padding:0 26px;border-radius:28px;font-size:21px`,f)}
+function iEcouter(n){pied.innerHTML="";pied.appendChild(iBouton("🔊 Écouter","jaune",()=>noteInstr(n)))}
+function iTitre(t,c){const d=el("div","abs f900",`left:0;right:0;top:10px;height:44px;text-align:center;font-size:30px;line-height:44px;color:${c}`,t);scene.appendChild(d);return d}
+function etapeInstr(){arreter();verrou=false;const S=iListe[iCur];if(iEtape>=S.etapes.length){finInstr();return}const s=S.etapes[iEtape];points.innerHTML="";const n=S.etapes.length,w=Math.min(21,170/n);
+  S.etapes.forEach((_,i)=>{const z=el("button","centre",`width:${w}px;height:44px`);const t=n>8?(i===iEtape?16:10):(i===iEtape?18:13);z.appendChild(el("div","",`width:${t}px;height:${t}px;border-radius:9px;background:${i<iEtape?"var(--rose)":i===iEtape?"var(--or)":"rgba(255,255,255,.55)"}`));if(i<=iEtape)z.onclick=()=>{iEtape=i;etapeInstr()};points.appendChild(z)});
+  scene.innerHTML="";pied.innerHTML="";const N=x=>IN.notes[x];
+  if(s.type==="dit"){dit(s.texte);if(!IN.flute&&iEtape===0){iTitre(S.icone,"var(--encre)").style.fontSize="34px";scene.appendChild(clavier(noteInstr).el)}else dansScene(el("div","",`font-size:100px`,S.icone));boutonSuite2()}
+  else if(s.type==="decouvre"){const x=N(s.note);
+    if(!IN.flute){iTitre(x.nom.toUpperCase(),couleur(x.couleur));const k=clavier(m=>{if(verrou)return;noteInstr(m);if(m===s.note)iReussite();else{secouer(k.el);plusTard(()=>parler("Celle-là, c'est "+N(m).nom+". Cherche la touche qui brille !"),300)}});k.briller(s.note);scene.appendChild(k.el);dit(s.texte);plusTard(()=>noteInstr(s.note),dureeDit(s.texte));iEcouter(s.note)}
+    else{const r=el("div","",`display:flex;align-items:center;gap:26px`);const c=el("div","col",`gap:6px;width:200px`);c.append(pastilleN(s.note,76,true),el("div","f900",`font-size:26px;color:${couleur(x.couleur)}`,x.nom.toUpperCase()));r.append(doigte(x.trous,x.couleur,104,196),c);dansScene(r);
+      dit(s.texte);plusTard(()=>noteInstr(s.note),dureeDit(s.texte));pied.append(iBouton("🔊 Écouter","jaune",()=>noteInstr(s.note)),iBouton("J'ai joué !","rose",()=>iReussite()))}}
+  else if(s.type==="trouve"){const x=N(s.note);
+    if(!IN.flute){const t=iTitre(x.nom.toUpperCase()+" ?","var(--encre)");const k=clavier(m=>{if(verrou)return;noteInstr(m);if(m===s.note){k.briller(m);k.noms(true);t.textContent=x.nom.toUpperCase();t.style.color=couleur(x.couleur);iReussite()}else{secouer(k.el);plusTard(()=>parler("Ça, c'est "+N(m).nom+". Cherche le "+x.nom+" !"),300)}});k.noms(false);scene.appendChild(k.el);
+      dit("Où est le "+x.nom+" ? Touche-le !");pied.appendChild(iBouton("💡 Aide","jaune",()=>{k.briller(s.note);k.noms(true);noteInstr(s.note)}))}
+    else{let ch=s.choix.slice();if(!ch.includes(s.note))ch[0]=s.note;ch.sort(()=>Math.random()-.5);const r=el("div","",`display:flex;gap:18px`);
+      ch.forEach(c=>{const b=el("button","lav appui centre",`width:110px;height:196px;border-radius:24px`);b.appendChild(doigte(N(c).trous,x.couleur,96,180));b.onclick=()=>{ac();if(verrou)return;if(c===s.note){b.className="or appui centre";noteInstr(c);iReussite()}else{secouer(b);parler("Celui-là, c'est le doigté du "+N(c).nom+". Cherche le "+x.nom+" !")}};r.appendChild(b)});dansScene(r);dit("Quel est le doigté du "+x.nom+" ? Touche la bonne flûte !")}}
+  else if(s.type==="ecoute"){
+    if(!IN.flute){const q=iTitre("🎵 ?","var(--encre)");const k=clavier(m=>{if(verrou)return;noteInstr(m);if(m===s.note){k.briller(m);q.textContent=N(m).nom.toUpperCase();q.style.color=couleur(N(m).couleur);iReussite()}else{secouer(k.el);plusTard(()=>parler("Ça, c'est "+N(m).nom+". Écoute encore…",()=>plusTard(()=>noteInstr(s.note),300)),400)}});scene.appendChild(k.el)}
+    else{const r=el("div","",`display:flex;gap:24px`);s.choix.forEach(c=>{const p=pastilleN(c,96,true);p.style.cursor="pointer";p.classList.add("appui");p.onclick=()=>{ac();if(verrou)return;noteInstr(c);if(c===s.note)iReussite();else{secouer(p);plusTard(()=>parler("Ça, c'est "+N(c).nom+". Écoute encore…",()=>plusTard(()=>noteInstr(s.note),300)),400)}};r.appendChild(p)});dansScene(r)}
+    dit(s.texte);plusTard(()=>noteInstr(s.note),dureeDit(s.texte));iEcouter(s.note)}
+  else if(s.type==="suite")iSuiteNotes(s.notes,s.texte,false);
+  else if(s.type==="chanson")iSuiteNotes(s.notes,"« "+s.texte+" ». Écoute d'abord !",true)}
+function boutonSuite2(){pied.innerHTML="";const b=iBouton("Continuer","rose",()=>{if(!verrou){verrou=true;iSuite()}});pied.appendChild(b);apparition(b)}
+function iJaiJoue(){if(pied.querySelector(".jj"))return;pied.innerHTML="";const b=iBouton("J'ai joué !","jaune",()=>iReussite());b.classList.add("jj");pied.appendChild(b);apparition(b)}
+function iRangee(r,notes,k){r.innerHTML="";const de=Math.max(0,Math.min(k-3,notes.length-9)),a=Math.min(notes.length,de+9);for(let i=de;i<a;i++){const p=pastilleN(notes[i],i===k?40:30,true);if(i<k)p.style.opacity=".35";r.appendChild(p)}}
+/** Une suite de notes, guidée (la prochaine brille). « demo » : Buddy la joue d'abord (les chansons). */
+function iSuiteNotes(notes,texte,demo){const r=el("div","abs",`left:0;right:0;top:10px;height:48px;display:flex;justify-content:center;align-items:center;gap:6px`);scene.appendChild(r);iRangee(r,notes,0);let k=0;
+  if(!IN.flute){const cl=clavier(m=>{if(verrou||!pret)return;noteInstr(m);if(m===notes[k]){k++;if(k>=notes.length){cl.briller(-1);iRangee(r,notes,notes.length);iReussite();return}cl.briller(notes[k]);iRangee(r,notes,k)}});cl.el.style.bottom="10px";scene.appendChild(cl.el);let pret=false;
+    const go=()=>{pret=true;k=0;cl.briller(notes[0]);iRangee(r,notes,0)};dit(texte);if(demo)plusTard(()=>iDemo(notes,r,cl,go),dureeDit(texte));else go()}
+  else{const bas=el("div","abs centre",`left:0;right:0;bottom:6px;height:160px;gap:20px`);scene.appendChild(bas);
+    const montrer=()=>{bas.innerHTML="";const x=IN.notes[notes[k]];bas.append(doigte(x.trous,x.couleur,82,156),el("div","f900",`width:190px;text-align:center;font-size:24px;color:${couleur(x.couleur)}`,x.nom.toUpperCase()));iRangee(r,notes,k)};
+    const go=()=>{k=0;montrer();// pas de micro sur le web : on avance note par note avec la pastille, puis « J'ai joué ! »
+      pied.innerHTML="";const b=iBouton("Note suivante ▶","jaune",()=>{noteInstr(notes[k]);k++;if(k>=notes.length){pied.innerHTML="";iJaiJoue();bas.innerHTML="";iRangee(r,notes,notes.length);return}montrer()});pied.appendChild(b);const j=iBouton("J'ai joué !","rose",()=>iReussite());pied.appendChild(j)};
+    montrer();dit(texte);if(demo)plusTard(()=>iDemo(notes,r,null,go,i=>{k=i;montrer()}),dureeDit(texte));else plusTard(go,dureeDit(texte))}}
+function iDemo(notes,r,cl,ensuite,chaque){let i=0;const pas=()=>{if(i>=notes.length){if(cl)cl.briller(-1);k0();dit("À toi ! Suis les notes qui brillent.");plusTard(ensuite,2000);return}iRangee(r,notes,i);if(cl)cl.briller(notes[i]);if(chaque)chaque(i);noteInstr(notes[i]);i++;plusTard(pas,IN.flute?650:520)};const k0=()=>{if(chaque)chaque(0)};pas()}
+function finInstr(){arreter();const u=uCourant;const avant=iuFini(u);if(!ifinie(u,iCur))ifaites(u).push(iCur);sauver();const fini=!avant&&iuFini(u);const suiv=iCur+1<iListe.length&&iouverte(u,iCur+1)?iCur+1:-1;
+  const msg="Séance réussie ! Une étoile de plus."+(fini?" Tu as fini "+IN.univers[u].nom+" !":"");parler("Bravo ! "+msg);Son.victoire();const v=voileFete();const c=el("div","col",`position:absolute;inset:0;gap:6px`);v.appendChild(c);
+  c.append(imgMelodie([],170,150),el("div","f900",`color:var(--jaune);font-size:44px`,"★ Bravo ! ★"),el("div","f800",`font-size:18px;margin-bottom:10px`,msg));const r=el("div","",`display:flex;gap:16px`);
+  if(suiv>=0)r.appendChild(bouton("Séance suivante","rose",`height:64px;padding:0 26px;border-radius:32px`,()=>{v.remove();seanceInstr(u,suiv)}));r.appendChild(bouton("Retour au chemin","carte",`height:64px;padding:0 26px;border-radius:32px;color:var(--bleu)`,()=>{v.remove();cheminInstr(u)}));c.appendChild(r);pluieEtoiles(v);precedent=()=>{v.remove();cheminInstr(u)}}
+function parentsInstr(){precedent=null;nouvelEcran();consigne="Coin des parents";bulle.textContent="Coin des parents · "+IN.Nom;const d=el("div","abs",`inset:0;overflow-y:auto;padding:6px 24px 60px`);zone.appendChild(d);
+  let txt="";IN.univers.forEach((x,u)=>txt+=`• Univers ${u+1} (${x.court}, ${x.theme.toLowerCase()}) : ${ifaites(u).length} sur ${x.seances.length}${iuFini(u)?" ⭐":""}\n`);const p=panneau(d,"Progression",txt);caseACocher(p,"Ouvrir tous les univers (piano et flûte)",!!P.insOuvert,v=>{P.insOuvert=v;sauver()});
+  panneau(d,"Conseils",IN.flute?"• Une flûte à bec soprano « baroque » (celle de l'école) convient : les doigtés affichés sont ceux de l'école.\n• Souffler tout doucement, en disant « tu » : c'est le secret d'un joli son.\n• Sur iPhone et iPad, pas de micro : l'enfant joue la note sur sa flûte puis touche « J'ai joué ! ». Sur Buddy, le robot écoute vraiment.":"• Chaque note a sa couleur (do rouge, ré orange, mi jaune…), comme les cloches de l'école.\n• Avec un petit clavier à la maison, collez des gommettes des mêmes couleurs sur les touches : l'enfant pourra y rejouer les chansons.\n• Une séance dure 5 à 10 minutes. Mieux vaut un petit peu chaque jour.")}
 
 // ═════════════════════════ Démarrage ═════════════════════════
 function ecranDepart(){ecran.innerHTML="";const c=el("div","col",`position:absolute;inset:0;gap:10px`);ecran.appendChild(c);c.appendChild(el("div","f900 ombre",`font-size:40px`,"Professeur Licorne"));c.appendChild(imgMelodie([],200,190));
